@@ -1,8 +1,11 @@
 # mgt_builder.py
 """
 Read crop calendars from data.xlsx (sheet: inoA),
-prompt for crop + soil type, compute CN2 from lookup,
-and generate an ArcSWAT 2012 .mgt file by patching a template.
+prompt for crop + soil + HRU/subbasin/slope,
+compute CN2 from lookup, and generate an ArcSWAT 2012 .mgt file.
+
+Crop names, CROP_ID, PHU, and CN2 are HARDCODED in this file.
+Excel is only used for the operation calendar of each crop.
 
 Usage:
     python mgt_builder.py                                  # fully interactive
@@ -15,6 +18,20 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
+
+# =================================================================
+# HARDCODED DEFAULTS — change these to match your usual workflow
+# =================================================================
+# =================================================================
+# HARDCODED DEFAULTS — change these to match your usual workflow
+# =================================================================
+DEFAULT_CROP = "coffee"  # must be a key in CROPS
+DEFAULT_SOIL = "Be69-3c-3021"  # must be a key in CN2_LOOKUP
+DEFAULT_SUBBASIN = 5
+DEFAULT_HRU_GLOBAL = 36  # watershed-wide HRU ID (first "HRU:XX")
+DEFAULT_HRU_IN_SUB = 3  # HRU number inside the subbasin (second "HRU:XX")
+DEFAULT_SLOPE = "0-2"
+
 
 # =================================================================
 # CN2 lookup:  (Luse code, Soil code) → CN2
@@ -42,30 +59,17 @@ CN2_LOOKUP = {
 
 
 # =================================================================
-# Crop calendars → Luse code mapping
+# HARDCODED CROP TABLE
+#   crop_name → { luse, crop_id, phu }
 # =================================================================
-CROP_TO_LUSE = {
-    "barley": "BARL",
-    "coffee": "COFF",
-    "orange": "ORAN",
-    "rice": "RICE",
-    "soybean": "SOYB",
-    "spring wheat": "SWHT",
-    "tea": "TEAS",  # not in lookup; user must supply --cn2
-}
-
-
-# =================================================================
-# Crop-specific plant parameters (CROP_ID, PHU)
-# =================================================================
-CROP_PARAMS = {
-    "barley": {"crop_id": 31, "phu": 1237.24976},
-    "coffee": {"crop_id": 104, "phu": 1800.00000},
-    "orange": {"crop_id": 109, "phu": 1800.00000},
-    "rice": {"crop_id": 33, "phu": 1635.70020},  # verify vs crop.dat
-    "soybean": {"crop_id": 33, "phu": 1635.70020},  # verify vs crop.dat
-    "spring wheat": {"crop_id": 27, "phu": 1312.24976},
-    "tea": {"crop_id": None, "phu": None},
+CROPS = {
+    "barley": {"luse": "BARL", "crop_id": 31, "phu": 1237.24976},
+    "coffee": {"luse": "COFF", "crop_id": 104, "phu": 1800.00000},
+    "orange": {"luse": "ORAN", "crop_id": 109, "phu": 1800.00000},
+    "rice": {"luse": "RICE", "crop_id": 33, "phu": 1635.70020},
+    "soybean": {"luse": "SOYB", "crop_id": 33, "phu": 1635.70020},
+    "spring wheat": {"luse": "SWHT", "crop_id": 27, "phu": 1312.24976},
+    "tea": {"luse": "TEAS", "crop_id": None, "phu": None},
 }
 
 
@@ -87,9 +91,9 @@ OP_ALIASES = {
     "fertilizer application": 3,
     "pesticide": 4,
     "pest": 4,
-    "harvest and kill": 5,  # annual crops
+    "harvest and kill": 5,
     "kill": 5,
-    "harvest only": 7,  # perennial crops
+    "harvest only": 7,
     "tillage": 6,
     "till": 6,
 }
@@ -208,7 +212,7 @@ def build_op_line(op_code, month, day, amount, cfg):
 
 
 # =================================================================
-# Excel reader
+# Excel reader — reads ONLY operation schedules
 # =================================================================
 def read_crop_calendars(xlsx_path, sheet_name="inoA"):
     df = pd.read_excel(xlsx_path, sheet_name=sheet_name)
@@ -255,17 +259,28 @@ def get_template_counter(template_lines):
 
 
 def patch_header(header_lines, cfg, nrot):
-    """Update NROT, CN2, Luse. CN2 only if cfg provides one."""
+    """Rewrite the .mgt header: HRU/Subbasin/Slope/Luse/Soil + CN2 + NROT."""
     out = []
-    for line in header_lines:
+
+    # ---- rewrite line 0 ----
+    line0 = header_lines[0]
+    line0 = re.sub(r"HRU:\d+", f"HRU:{cfg['hru_global']}", line0)
+    line0 = re.sub(r"Subbasin:\d+", f"Subbasin:{cfg['subbasin']}", line0)
+    line0 = re.sub(r"HRU:\d+(?= Luse)", f"HRU:{cfg['hru_in_sub']}", line0)
+    line0 = re.sub(r"Luse:\S+", f"Luse:{cfg['luse_name']}", line0)
+    line0 = re.sub(r"Soil:\s*\S+", f"Soil: {cfg['soil']}", line0)
+    line0 = re.sub(r"Slope:\s*\S+", f"Slope: {cfg['slope']}", line0)
+    out.append(line0)
+
+    # ---- rewrite remaining header lines ----
+    for line in header_lines[1:]:
         if re.search(r"\|\s*NROT", line):
             out.append(f"{nrot:16d}    | NROT: number of years of rotation")
         elif "| CN2:" in line and cfg.get("cn2") is not None:
             out.append(f"{cfg['cn2']:16.2f}    | CN2: Initial SCS CN II value")
         else:
             out.append(line)
-    if cfg.get("luse_name"):
-        out[0] = re.sub(r"Luse:\S+", f"Luse:{cfg['luse_name']}", out[0])
+
     return out
 
 
@@ -298,6 +313,10 @@ def build_mgt(template_path, calendar_rows, cfg, out_path):
     cn2_msg = cfg["cn2"] if cfg["cn2"] is not None else "template"
     print(f"[OK] wrote {out_path}")
     print(
+        f"     subbasin={cfg['subbasin']}  HRU={cfg['hru_in_sub']}  "
+        f"slope={cfg['slope']}  soil={cfg['soil']}"
+    )
+    print(
         f"     crop={cfg['luse_name']}  CN2={cn2_msg}  "
         f"operations={len(op_lines)}  counter={counter}"
     )
@@ -306,12 +325,40 @@ def build_mgt(template_path, calendar_rows, cfg, out_path):
 # =================================================================
 # Interactive prompts
 # =================================================================
-def prompt_for_crop(crop_names):
-    print("\nAvailable crops:")
+def get_available_crops(crops_from_excel):
+    """Only crops that are BOTH hardcoded AND present in the Excel sheet."""
+    hardcoded = set(CROPS.keys())
+    available = sorted(hardcoded & set(crops_from_excel.keys()))
+    return available
+
+
+def prompt_for_crop(crop_names, default=None):
+    if default is not None and default not in crop_names:
+        default = None  # silently drop an invalid default
+
+    print("\nAvailable crops (hardcoded + present in Excel):")
     for i, name in enumerate(crop_names, start=1):
-        print(f"  {i}. {name}")
+        luse = CROPS[name]["luse"]
+        cid = CROPS[name]["crop_id"]
+        phu = CROPS[name]["phu"]
+        info = f"Luse={luse}"
+        if cid is not None and phu is not None:
+            info += f", CROP_ID={cid}, PHU={phu}"
+        else:
+            info += ", CROP_ID/PHU unknown"
+        marker = "  [default]" if name == default else ""
+        print(f"  {i}. {name:15s} ({info}){marker}")
+
     while True:
-        c = input("\nWhich crop do you want to use? (number or name): ").strip().lower()
+        prompt = (
+            (f"\nWhich crop do you want to use? " f"[Enter = {default}]: ")
+            if default
+            else "\nWhich crop do you want to use? (number or name): "
+        )
+        c = input(prompt).strip().lower()
+
+        if c == "" and default:
+            return default
         if c.isdigit():
             idx = int(c) - 1
             if 0 <= idx < len(crop_names):
@@ -321,13 +368,26 @@ def prompt_for_crop(crop_names):
         print("Invalid choice, try again.")
 
 
-def prompt_for_soil():
+def prompt_for_soil(default=None):
     soils = sorted({s for (_, s) in CN2_LOOKUP})
+    if default is not None and default not in soils:
+        default = None
+
     print("\nAvailable soil types:")
     for i, name in enumerate(soils, start=1):
-        print(f"  {i}. {name}")
+        marker = "  [default]" if name == default else ""
+        print(f"  {i}. {name}{marker}")
+
     while True:
-        c = input("\nWhich soil type? (number or exact name): ").strip()
+        prompt = (
+            (f"\nWhich soil type? [Enter = {default}]: ")
+            if default
+            else "\nWhich soil type? (number or exact name): "
+        )
+        c = input(prompt).strip()
+
+        if c == "" and default:
+            return default
         if c.isdigit():
             idx = int(c) - 1
             if 0 <= idx < len(soils):
@@ -337,8 +397,25 @@ def prompt_for_soil():
         print("Invalid choice, try again.")
 
 
+def prompt_int(label, default):
+    prompt = f"{label} [Enter = {default}]: "
+    while True:
+        c = input(prompt).strip()
+        if c == "":
+            return default
+        try:
+            return int(c)
+        except ValueError:
+            print("Please enter an integer.")
+
+
+def prompt_str(label, default):
+    prompt = f"{label} [Enter = {default}]: "
+    c = input(prompt).strip()
+    return c if c else default
+
+
 def lookup_cn2(luse_code, soil_code):
-    """Return CN2 or None if combination not in table."""
     return CN2_LOOKUP.get((luse_code, soil_code))
 
 
@@ -354,91 +431,144 @@ def main():
     ap.add_argument("--sheet", default="inoA")
     ap.add_argument("--template", default="000050001.mgt")
     ap.add_argument("--out-dir", default=".")
-    ap.add_argument("--crop", default=None, help="Crop name (skip prompt)")
+    ap.add_argument("--crop", default=None)
+    ap.add_argument("--soil", default=None)
+    ap.add_argument("--subbasin", type=int, default=None)
     ap.add_argument(
-        "--soil", default=None, help="Soil code (skip prompt). E.g. Be69-3c-3021"
+        "--hru-global",
+        type=int,
+        default=None,
+        help="Watershed-wide HRU ID (first HRU:XX in header)",
     )
+    ap.add_argument(
+        "--hru-in-sub",
+        type=int,
+        default=None,
+        help="HRU number inside the subbasin (second HRU:XX)",
+    )
+    ap.add_argument("--slope", default=None)
     ap.add_argument("--crop-id", type=int, default=None)
     ap.add_argument("--phu", type=float, default=None)
-    ap.add_argument(
-        "--cn2", type=float, default=None, help="Override CN2 (bypasses lookup)"
-    )
+    ap.add_argument("--cn2", type=float, default=None)
     ap.add_argument("--fert-id", type=int, default=4)
     ap.add_argument("--irr-no", type=int, default=3)
-    ap.add_argument(
-        "--list",
-        action="store_true",
-        help="List available crops/soils/CN2 combinations and exit",
-    )
+    ap.add_argument("--list", action="store_true")
 
     args = ap.parse_args()
 
-    # -------- --list mode --------
+    # -------- --list --------
     if args.list:
-        print("CN2 lookup table:")
+        print("HARDCODED CROPS:")
+        for name, p in sorted(CROPS.items()):
+            print(
+                f"  {name:15s}  Luse={p['luse']}  "
+                f"CROP_ID={p['crop_id']}  PHU={p['phu']}"
+            )
+        print("\nCN2 lookup table:")
         for (luse, soil), cn2 in sorted(CN2_LOOKUP.items()):
             print(f"  {luse:5s}  {soil:20s}  CN2 = {cn2}")
-        print("\nCrop names in Excel sheet:", args.sheet)
+        print("\nCrops in Excel sheet:", args.sheet)
         try:
             crops = read_crop_calendars(args.xlsx, args.sheet)
             for c in crops:
-                print(f"  - {c}  (Luse code: {CROP_TO_LUSE.get(c, '??')})")
+                print(f"  - {c}")
         except Exception as e:
             print(f"  (could not read: {e})")
         return
 
-    # -------- read crop calendars --------
-    crops = read_crop_calendars(args.xlsx, args.sheet)
-    if not crops:
+    # -------- read crops from Excel --------
+    excel_crops = read_crop_calendars(args.xlsx, args.sheet)
+    if not excel_crops:
         raise SystemExit("No crops found in the Excel sheet.")
 
-    # -------- crop selection --------
+    available = get_available_crops(excel_crops)
+    if not available:
+        raise SystemExit(
+            "No crops are common between the hardcoded CROPS table "
+            "and the Excel sheet. Check your data."
+        )
+
+    # -------- crop --------
     if args.crop:
         crop_name = args.crop.strip().lower()
-        if crop_name not in crops:
+        if crop_name not in CROPS:
             raise SystemExit(
-                f"Crop {crop_name!r} not in sheet. " f"Available: {list(crops)}"
+                f"Crop {crop_name!r} not in hardcoded CROPS. "
+                f"Available: {list(CROPS)}"
+            )
+        if crop_name not in excel_crops:
+            raise SystemExit(
+                f"Crop {crop_name!r} not in Excel sheet. "
+                f"Available: {list(excel_crops)}"
             )
     else:
-        crop_name = prompt_for_crop(list(crops))
+        default_crop = DEFAULT_CROP if DEFAULT_CROP in available else None
+        crop_name = prompt_for_crop(available, default=default_crop)
 
-    # -------- soil selection --------
+    # -------- soil --------
     if args.soil:
         soil_code = args.soil.strip()
     else:
-        soil_code = prompt_for_soil()
+        soil_code = prompt_for_soil(default=DEFAULT_SOIL)
 
-    rows = crops[crop_name]
-    luse_code = CROP_TO_LUSE.get(crop_name, crop_name.upper()[:4])
+    # -------- subbasin, HRU (global), HRU (in subbasin), slope --------
+    subbasin = (
+        args.subbasin
+        if args.subbasin is not None
+        else prompt_int("Subbasin number", DEFAULT_SUBBASIN)
+    )
+    hru_global = (
+        args.hru_global
+        if args.hru_global is not None
+        else prompt_int("Global HRU number (watershed-wide)", DEFAULT_HRU_GLOBAL)
+    )
+    hru_in_sub = (
+        args.hru_in_sub
+        if args.hru_in_sub is not None
+        else prompt_int("HRU number (inside subbasin)", DEFAULT_HRU_IN_SUB)
+    )
+    slope = (
+        args.slope
+        if args.slope is not None
+        else prompt_str("Slope class", DEFAULT_SLOPE)
+    )
+
+    rows = excel_crops[crop_name]
+    crop_info = CROPS[crop_name]
+    luse_code = crop_info["luse"]
 
     print(
-        f"\nSelected crop : {crop_name}  (Luse {luse_code}, " f"{len(rows)} operations)"
+        f"\nSelected crop    : {crop_name}  (Luse {luse_code}, "
+        f"{len(rows)} operations)"
     )
-    print(f"Selected soil : {soil_code}")
+    print(f"Selected soil    : {soil_code}")
+    print(f"Subbasin         : {subbasin}")
+    print(f"Global HRU       : {hru_global}")
+    print(f"HRU in subbasin  : {hru_in_sub}")
+    print(f"Slope class      : {slope}")
 
-    # -------- CN2 from lookup --------
+    # -------- CN2 --------
     if args.cn2 is not None:
         cn2 = args.cn2
-        print(f"CN2           : {cn2}  (manual override)")
+        print(f"CN2              : {cn2}  (manual override)")
     else:
         cn2 = lookup_cn2(luse_code, soil_code)
         if cn2 is not None:
-            print(f"CN2           : {cn2}  (from lookup)")
+            print(f"CN2              : {cn2}  (from lookup)")
         else:
             print(
-                f"CN2           : NOT in lookup for "
+                f"CN2              : NOT in lookup for "
                 f"({luse_code}, {soil_code}) — will keep template value"
             )
 
     # -------- CROP_ID / PHU --------
-    params = CROP_PARAMS.get(crop_name, {})
-    crop_id = args.crop_id if args.crop_id is not None else params.get("crop_id")
-    phu = args.phu if args.phu is not None else params.get("phu")
+    crop_id = args.crop_id if args.crop_id is not None else crop_info["crop_id"]
+    phu = args.phu if args.phu is not None else crop_info["phu"]
 
     if crop_id is None or phu is None:
         raise SystemExit(
             f"CROP_ID / PHU not known for {crop_name!r}.\n"
-            f"Pass --crop-id and --phu, or add them to CROP_PARAMS."
+            f"Pass --crop-id and --phu, or add them to CROPS."
         )
 
     cfg = {
@@ -448,10 +578,16 @@ def main():
         "fert_id": args.fert_id,
         "irr_no": args.irr_no,
         "luse_name": luse_code,
+        "subbasin": subbasin,
+        "hru_global": hru_global,
+        "hru_in_sub": hru_in_sub,
+        "slope": slope,
+        "soil": soil_code,
     }
 
     # -------- output file --------
-    out_path = Path(args.out_dir) / f"{crop_name.replace(' ', '_')}.mgt"
+    out_name = f"output.mgt"
+    out_path = Path(args.out_dir) / out_name
     build_mgt(args.template, rows, cfg, out_path)
 
 
