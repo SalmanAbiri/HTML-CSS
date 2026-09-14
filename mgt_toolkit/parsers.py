@@ -4,6 +4,7 @@ import re
 import pandas as pd
 
 from .config import OP_ALIASES, MONTH_NAMES
+from datetime import date, timedelta
 
 
 def parse_op(name):
@@ -82,3 +83,17 @@ def parse_heat_units(value):
     if s in ("", "-", "nan", "None"):
         return None
     return float(s)
+
+
+def shift_date(month, day, lag_days, year=2001):
+    """
+    Shift a (month, day) by `lag_days`. Returns (new_month, new_day).
+
+    Uses a fixed non-leap reference year (2001) so the shift is
+    deterministic. Feb 28 + 5 days → Mar 5, etc.
+    """
+    if lag_days == 0:
+        return month, day
+    base = date(year, month, day)
+    shifted = base + timedelta(days=lag_days)
+    return shifted.month, shifted.day

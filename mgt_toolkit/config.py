@@ -12,6 +12,18 @@ DEFAULT_HRU_GLOBAL = 36
 DEFAULT_HRU_IN_SUB = 3
 DEFAULT_SLOPE = "0-2"
 
+# =================================================================
+# Planting lag per subbasin (days)
+# Applied to month/day crops only — heat-unit crops are unaffected.
+# =================================================================
+SUBBASIN_LAG = {
+    1: 4,
+    2: 3,
+    3: 2,
+    4: 1,
+    5: 0,
+    6: 1,
+}
 
 # =================================================================
 # CN2 lookup:  (Luse code, Soil code) → CN2
@@ -35,6 +47,7 @@ CN2_LOOKUP = {
     ("SOYB", "Ge34-3a-3064"): 85,
     ("SWHT", "Be69-3c-3021"): 81,
     ("SWHT", "Ge34-3a-3064"): 81,
+    ("URMD", "Ge34-3a-3064"): 72,
 }
 
 
@@ -49,13 +62,10 @@ CROPS = {
     "soybean": {"luse": "SOYB", "crop_id": 33, "phu": 1635.70020},
     "spring wheat": {"luse": "SWHT", "crop_id": 27, "phu": 1312.24976},
     "tea": {"luse": "TEAS", "crop_id": None, "phu": None},
-    "fodder": {"luse": "FODB", "crop_id": 131, "phu": 1800.00000},  # confirmed
-    "cropland dry": {"luse": "CRDY", "crop_id": 122, "phu": 1800.00000},  # need crop_id
-    "cropland woody": {
-        "luse": "CRWO",
-        "crop_id": 126,
-        "phu": 1800.00000,
-    },  # need crop_id
+    "fodder": {"luse": "FODB", "crop_id": 131, "phu": 1800.00000},
+    "cropland dry": {"luse": "CRDY", "crop_id": 122, "phu": 1800.00000},
+    "cropland woody": {"luse": "CRWO", "crop_id": 126, "phu": 1800.00000},
+    "urban medium": {"luse": "URMD", "crop_id": 40, "phu": 1268.00000},  # NEW
 }
 
 # Reverse lookup:  Luse code → crop name
@@ -73,6 +83,18 @@ CROP_OVERRIDES = {
 }
 
 # =================================================================
+# Per-crop header overrides — for header fields other than CN2
+# These are applied in patch_header() when building the .mgt.
+# =================================================================
+CROP_HEADER_OVERRIDES = {
+    "urban medium": {
+        "IURBAN": 1,
+        "URBLU": 2,
+    },
+    # add more crops here as needed
+}
+
+# =================================================================
 # Aliases: whatever you write in the Excel `crop` column → the key
 # used in CROPS.  Allows "FODB" or "fodder" to mean the same crop.
 # =================================================================
@@ -81,7 +103,7 @@ CROP_ALIASES = {
     "fodb": "fodder",
     "crdy": "cropland dry",
     "crwo": "cropland woody",
-    # add more as needed
+    "urmd": "urban medium",
 }
 
 
@@ -143,6 +165,72 @@ MONTH_NAMES = {
 # ".mgt file Watershed HRU:.. Subbasin:.. HRU:.. Luse:.. Soil:.. Slope:.." line each)
 # =================================================================
 HRU_LIST = """
+000010001.mgt
+ .mgt file Watershed HRU:1 Subbasin:1 HRU:1 Luse:BARL Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010002.mgt
+ .mgt file Watershed HRU:2 Subbasin:1 HRU:2 Luse:COFF Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010003.mgt
+ .mgt file Watershed HRU:3 Subbasin:1 HRU:3 Luse:CRDY Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010004.mgt
+ .mgt file Watershed HRU:4 Subbasin:1 HRU:4 Luse:CRWO Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010005.mgt
+ .mgt file Watershed HRU:5 Subbasin:1 HRU:5 Luse:FODB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010006.mgt
+ .mgt file Watershed HRU:6 Subbasin:1 HRU:6 Luse:ORAN Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010007.mgt
+ .mgt file Watershed HRU:7 Subbasin:1 HRU:7 Luse:RICE Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010008.mgt
+ .mgt file Watershed HRU:8 Subbasin:1 HRU:8 Luse:SOYB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000010009.mgt
+ .mgt file Watershed HRU:9 Subbasin:1 HRU:9 Luse:SWHT Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020001.mgt
+ .mgt file Watershed HRU:10 Subbasin:2 HRU:1 Luse:BARL Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020002.mgt
+ .mgt file Watershed HRU:11 Subbasin:2 HRU:2 Luse:COFF Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020003.mgt
+ .mgt file Watershed HRU:12 Subbasin:2 HRU:3 Luse:CRDY Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020004.mgt
+ .mgt file Watershed HRU:13 Subbasin:2 HRU:4 Luse:CRWO Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020005.mgt
+ .mgt file Watershed HRU:14 Subbasin:2 HRU:5 Luse:FODB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020006.mgt
+ .mgt file Watershed HRU:15 Subbasin:2 HRU:6 Luse:ORAN Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020007.mgt
+ .mgt file Watershed HRU:16 Subbasin:2 HRU:7 Luse:RICE Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020008.mgt
+ .mgt file Watershed HRU:17 Subbasin:2 HRU:8 Luse:SOYB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000020009.mgt
+ .mgt file Watershed HRU:18 Subbasin:2 HRU:9 Luse:SWHT Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030001.mgt
+ .mgt file Watershed HRU:19 Subbasin:3 HRU:1 Luse:BARL Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030002.mgt
+ .mgt file Watershed HRU:20 Subbasin:3 HRU:2 Luse:COFF Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030003.mgt
+ .mgt file Watershed HRU:21 Subbasin:3 HRU:3 Luse:CRDY Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030004.mgt
+ .mgt file Watershed HRU:22 Subbasin:3 HRU:4 Luse:CRWO Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030005.mgt
+ .mgt file Watershed HRU:23 Subbasin:3 HRU:5 Luse:FODB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030006.mgt
+ .mgt file Watershed HRU:24 Subbasin:3 HRU:6 Luse:ORAN Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030007.mgt
+ .mgt file Watershed HRU:25 Subbasin:3 HRU:7 Luse:RICE Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030008.mgt
+ .mgt file Watershed HRU:26 Subbasin:3 HRU:8 Luse:SOYB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000030009.mgt
+ .mgt file Watershed HRU:27 Subbasin:3 HRU:9 Luse:SWHT Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040001.mgt
+ .mgt file Watershed HRU:28 Subbasin:4 HRU:1 Luse:BARL Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040002.mgt
+ .mgt file Watershed HRU:29 Subbasin:4 HRU:2 Luse:CRDY Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040003.mgt
+ .mgt file Watershed HRU:30 Subbasin:4 HRU:3 Luse:RICE Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040004.mgt
+ .mgt file Watershed HRU:31 Subbasin:4 HRU:4 Luse:SOYB Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040005.mgt
+ .mgt file Watershed HRU:32 Subbasin:4 HRU:5 Luse:SWHT Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000040006.mgt
+ .mgt file Watershed HRU:33 Subbasin:4 HRU:6 Luse:URMD Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
 000050001.mgt
  .mgt file Watershed HRU:34 Subbasin:5 HRU:1 Luse:BARL Soil: Be69-3c-3021 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
 000050002.mgt
@@ -191,4 +279,24 @@ HRU_LIST = """
  .mgt file Watershed HRU:56 Subbasin:5 HRU:23 Luse:SWHT Soil: Be69-3c-3021 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
 000050024.mgt
  .mgt file Watershed HRU:57 Subbasin:5 HRU:24 Luse:SWHT Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060001.mgt
+ .mgt file Watershed HRU:58 Subbasin:6 HRU:1 Luse:COFF Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060002.mgt
+ .mgt file Watershed HRU:59 Subbasin:6 HRU:2 Luse:COFF Soil: Ge34-3a-3064 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060003.mgt
+ .mgt file Watershed HRU:60 Subbasin:6 HRU:3 Luse:CRWO Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060004.mgt
+ .mgt file Watershed HRU:61 Subbasin:6 HRU:4 Luse:CRWO Soil: Ge34-3a-3064 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060005.mgt
+ .mgt file Watershed HRU:62 Subbasin:6 HRU:5 Luse:FODB Soil: Be69-3c-3021 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060006.mgt
+ .mgt file Watershed HRU:63 Subbasin:6 HRU:6 Luse:FODB Soil: Be69-3c-3021 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060007.mgt
+ .mgt file Watershed HRU:64 Subbasin:6 HRU:7 Luse:FODB Soil: Ge34-3a-3064 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060008.mgt
+ .mgt file Watershed HRU:65 Subbasin:6 HRU:8 Luse:ORAN Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060009.mgt
+ .mgt file Watershed HRU:66 Subbasin:6 HRU:9 Luse:ORAN Soil: Ge34-3a-3064 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+000060010.mgt
+ .mgt file Watershed HRU:67 Subbasin:6 HRU:10 Luse:RICE Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
 """

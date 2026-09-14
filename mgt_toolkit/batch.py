@@ -3,7 +3,7 @@ using a single shared template file."""
 
 from pathlib import Path
 
-from .config import CROPS, LUSE_TO_CROP, CROP_OVERRIDES
+from .config import CROPS, LUSE_TO_CROP, CROP_OVERRIDES, CROP_HEADER_OVERRIDES
 from .builder import build_mgt
 
 
@@ -88,6 +88,7 @@ def run_test_batch(
             "soil": h["soil"],
         }
         cfg.update(CROP_OVERRIDES.get(crop_name, {}))
+        cfg["header_overrides"] = CROP_HEADER_OVERRIDES.get(crop_name, {})
 
         out_name = h["filename"].replace(".mgt", "_test.mgt")
         out_path = out_dir / out_name

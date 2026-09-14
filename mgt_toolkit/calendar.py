@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from .parsers import parse_month, parse_day, parse_amount, parse_heat_units
+from .parsers import parse_month, parse_day, parse_amount, parse_heat_units, parse_op
 from .config import normalize_crop_name
 
 
@@ -44,13 +44,14 @@ def read_crop_calendars(xlsx_path, sheet_name="inoA"):
         }
 
         if heat is not None:
-            # heat-unit triggered → NOT sorted, use Excel order
             row["heat_units"] = heat
             row["sort_key"] = (0, idx)
         elif month is not None:
             row["month"] = month
             row["day"] = day if day is not None else 1
-            row["sort_key"] = (1, month * 100 + row["day"])
+            # tie-breaker: op code (irrig 2 < fert 3)
+            code = parse_op(r["operation"])
+            row["sort_key"] = (1, month * 100 + row["day"], code)
         else:
             continue
 
