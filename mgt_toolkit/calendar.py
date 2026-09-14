@@ -1,14 +1,16 @@
-"""Load crop calendars from the Excel workbook."""
+"""calendar.py — Read crop operation calendars from Excel."""
 
 import pandas as pd
 
-from .parsers import parse_month, parse_day, parse_amount
+from .parsers import parse_month, parse_day, parse_amount, parse_heat_units
+from .config import normalize_crop_name
 
 
 def read_crop_calendars(xlsx_path, sheet_name="inoA"):
-    """Return {crop_name: [ {month, day, operation, amount}, ... ]}."""
     df = pd.read_excel(xlsx_path, sheet_name=sheet_name)
-    df.columns = [str(c).strip().lower() for c in df.columns]
+    df.columns = [
+        str(c).strip().lower().replace(" ", "_").replace("-", "_") for c in df.columns
+    ]
 
     required = {"crop", "month", "day", "operation", "amount"}
     missing = required - set(df.columns)
@@ -18,22 +20,43 @@ def read_crop_calendars(xlsx_path, sheet_name="inoA"):
             f"Found: {list(df.columns)}"
         )
 
+    has_heat = "heat_units" in df.columns
+
     crops = {}
-    for _, r in df.iterrows():
+    for idx, r in df.iterrows():
         if pd.isna(r["crop"]) or str(r["crop"]).strip() == "":
             continue
-        name = str(r["crop"]).strip().lower()
-        crops.setdefault(name, []).append(
-            {
-                "crop": name,
-                "month": parse_month(r["month"]),
-                "day": parse_day(r["day"]),
-                "operation": str(r["operation"]).strip(),
-                "amount": parse_amount(r["amount"]),
-            }
-        )
+
+        name = normalize_crop_name(r["crop"])
+
+        heat = None
+        if has_heat and not pd.isna(r.get("heat_units")):
+            heat = parse_heat_units(r["heat_units"])
+
+        month = parse_month(r["month"])
+        day = parse_day(r["day"])
+
+        row = {
+            "crop": name,
+            "operation": str(r["operation"]).strip(),
+            "amount": parse_amount(r["amount"]),
+            "source_row": idx,  # <-- keep the Excel row number
+        }
+
+        if heat is not None:
+            # heat-unit triggered → NOT sorted, use Excel order
+            row["heat_units"] = heat
+            row["sort_key"] = (0, idx)
+        elif month is not None:
+            row["month"] = month
+            row["day"] = day if day is not None else 1
+            row["sort_key"] = (1, month * 100 + row["day"])
+        else:
+            continue
+
+        crops.setdefault(name, []).append(row)
 
     for name in crops:
-        crops[name].sort(key=lambda x: (x["month"], x["day"]))
+        crops[name].sort(key=lambda x: x["sort_key"])
 
     return crops

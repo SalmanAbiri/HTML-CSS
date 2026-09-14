@@ -4,7 +4,12 @@ import re
 from pathlib import Path
 
 from .parsers import parse_op
-from .formatters import build_op_line
+from .formatters import (
+    build_op_line,
+    build_op_line_heat,
+    fmt_plant_heat,
+    fmt_harvest_kill_heat,
+)
 
 
 def get_template_counter(template_lines):
@@ -16,9 +21,7 @@ def get_template_counter(template_lines):
 
 
 def patch_header(header_lines, cfg, nrot):
-    """Rewrite HRU/Subbasin/Slope/Luse/Soil + CN2 + NROT in the header."""
     out = []
-
     line0 = header_lines[0]
     line0 = re.sub(r"HRU:\d+", f"HRU:{cfg['hru_global']}", line0)
     line0 = re.sub(r"Subbasin:\d+", f"Subbasin:{cfg['subbasin']}", line0)
@@ -40,7 +43,6 @@ def patch_header(header_lines, cfg, nrot):
 
 
 def build_mgt(template_path, calendar_rows, cfg, out_path, verbose=True):
-    """Read template, replace ops + header, write new .mgt."""
     template = Path(template_path).read_text().splitlines()
 
     nrot_idx = next(
@@ -53,7 +55,19 @@ def build_mgt(template_path, calendar_rows, cfg, out_path, verbose=True):
 
     op_lines = []
     for r in calendar_rows:
+        # ---- raw line: use verbatim ----
+        if r.get("raw_line"):
+            op_lines.append(r["raw_line"])
+            continue
+
         code = parse_op(r["operation"])
+
+        # ---- heat-unit-triggered operation ----
+        if "heat_units" in r:
+            op_lines.append(build_op_line_heat(code, r["heat_units"], cfg))
+            continue
+
+        # ---- normal month/day operation ----
         op_lines.append(build_op_line(code, r["month"], r["day"], r["amount"], cfg))
 
     counter = get_template_counter(template)

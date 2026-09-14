@@ -17,27 +17,63 @@ def parse_op(name):
 
 
 def parse_month(value):
-    if isinstance(value, (int, float)) and not pd.isna(value):
+    """Return 1-12, or None if value is empty/NaN."""
+    if value is None:
+        return None
+    if isinstance(value, float) and pd.isna(value):
+        return None
+    if isinstance(value, (int, float)):
         return int(value)
+
     s = str(value).strip()
+    if s == "" or s.lower() in ("nan", "none", "-"):
+        return None
+
+    # "February (2)" style
     m = re.search(r"\((\d{1,2})\)", s)
     if m:
         return int(m.group(1))
+
+    # pure numeric
     if s.isdigit():
         return int(s)
+
+    # month name (first 3-5 chars, handles "Apirl" typo)
     name = s.split()[0][:5].lower()
     if name in MONTH_NAMES:
         return MONTH_NAMES[name]
+
     raise ValueError(f"Cannot parse month: {value!r}")
 
 
 def parse_day(value):
-    if isinstance(value, (int, float)) and not pd.isna(value):
+    """Return day int, or None if empty/NaN."""
+    if value is None:
+        return None
+    if isinstance(value, float) and pd.isna(value):
+        return None
+    if isinstance(value, (int, float)):
         return int(value)
-    return int(str(value).strip())
+
+    s = str(value).strip()
+    if s == "" or s.lower() in ("nan", "none", "-"):
+        return None
+    return int(s)
 
 
 def parse_amount(value):
+    if value is None:
+        return None
+    if isinstance(value, float) and pd.isna(value):
+        return None
+    s = str(value).strip()
+    if s in ("", "-", "nan", "None"):
+        return None
+    return float(s)
+
+
+def parse_heat_units(value):
+    """Return heat-units float, or None if empty/dash."""
     if value is None:
         return None
     if isinstance(value, float) and pd.isna(value):

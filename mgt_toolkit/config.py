@@ -49,6 +49,13 @@ CROPS = {
     "soybean": {"luse": "SOYB", "crop_id": 33, "phu": 1635.70020},
     "spring wheat": {"luse": "SWHT", "crop_id": 27, "phu": 1312.24976},
     "tea": {"luse": "TEAS", "crop_id": None, "phu": None},
+    "fodder": {"luse": "FODB", "crop_id": 131, "phu": 1800.00000},  # confirmed
+    "cropland dry": {"luse": "CRDY", "crop_id": 122, "phu": 1800.00000},  # need crop_id
+    "cropland woody": {
+        "luse": "CRWO",
+        "crop_id": 126,
+        "phu": 1800.00000,
+    },  # need crop_id
 }
 
 # Reverse lookup:  Luse code → crop name
@@ -64,6 +71,25 @@ CROP_OVERRIDES = {
     },
     # add more crops here as you discover them
 }
+
+# =================================================================
+# Aliases: whatever you write in the Excel `crop` column → the key
+# used in CROPS.  Allows "FODB" or "fodder" to mean the same crop.
+# =================================================================
+CROP_ALIASES = {
+    # Excel "crop" value  →  CROPS key
+    "fodb": "fodder",
+    "crdy": "cropland dry",
+    "crwo": "cropland woody",
+    # add more as needed
+}
+
+
+def normalize_crop_name(name):
+    """Turn whatever appears in Excel into the CROPS key."""
+    n = str(name).strip().lower()
+    return CROP_ALIASES.get(n, n)
+
 
 # =================================================================
 # Operation aliases → SWAT op code
@@ -88,6 +114,10 @@ OP_ALIASES = {
     "harvest only": 7,
     "tillage": 6,
     "till": 6,
+    "auto fertilizing initialize": 11,
+    "auto fertilize initialize": 11,
+    "auto fertilizer initialize": 11,
+    "auto fert init": 11,
 }
 
 
