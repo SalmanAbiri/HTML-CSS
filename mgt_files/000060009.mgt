@@ -1,0 +1,54 @@
+ .mgt file Watershed HRU:66 Subbasin:6 HRU:9 Luse:ORAN Soil: Ge34-3a-3064 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+               0    | NMGT:Management code
+Initial Plant Growth Parameters
+               0    | IGRO: Land cover status: 0-none growing; 1-growing
+               0    | PLANT_ID: Land cover ID number (IGRO = 1)
+            0.00    | LAI_INIT: Initial leaf are index (IGRO = 1)
+            0.00    | BIO_INIT: Initial biomass (kg/ha) (IGRO = 1)
+            0.00    | PHU_PLT: Number of heat units to bring plant to maturity (IGRO = 1)
+General Management Parameters
+            0.20    | BIOMIX: Biological mixing efficiency
+           77.00    | CN2: Initial SCS CN II value
+            1.00    | USLE_P: USLE support practice factor
+            0.00    | BIO_MIN: Minimum biomass for grazing (kg/ha)
+           0.000    | FILTERW: width of edge of field filter strip (m)
+Urban Management Parameters
+               0    | IURBAN: urban simulation code, 0-none, 1-USGS, 2-buildup/washoff
+               0    | URBLU: urban land type
+Irrigation Management Parameters
+               0    | IRRSC: irrigation code
+               0    | IRRNO: irrigation source location
+           0.000    | FLOWMIN: min in-stream flow for irr diversions (m^3/s)
+           0.000    | DIVMAX: max irrigation diversion from reach (+mm/-10^4m^3)
+           0.000    | FLOWFR: : fraction of flow allowed to be pulled for irr
+Tile Drain Management Parameters
+           0.000    | DDRAIN: depth to subsurface tile drain (mm)
+           0.000    | TDRAIN: time to drain soil to field capacity (hr)
+           0.000    | GDRAIN: drain tile lag time (hr)
+Management Operations:
+               1    | NROT: number of years of rotation
+Operation Schedule:
+  2 20           1  109          1800.00000   0.00     0.00000 0.00   0.00  0.00
+  2 21           3    2           300.00000   0.80
+  3  1           2        3         1.00000   0.00     0.80000 0.00                        6
+  3 11           2        3         1.00000   0.00     0.80000 0.00                        6
+  3 21           2        3         1.00000   0.00     0.80000 0.00                        6
+  4  1           2        3         1.00000   0.00     0.80000 0.00                        6
+  4 11           2        3         9.00000   0.00     0.80000 0.00                        6
+  4 21           2        3         4.00000   0.00     0.80000 0.00                        6
+  5  1           2        3         3.00000   0.00     0.80000 0.00                        6
+  5 11           2        3         2.00000   0.00     0.80000 0.00                        6
+  5 21           2        3         6.00000   0.00     0.80000 0.00                        6
+  6  1           2        3         7.00000   0.00     0.80000 0.00                        6
+  6 11           2        3        10.00000   0.00     0.80000 0.00                        6
+  6 21           2        3        16.00000   0.00     0.80000 0.00                        6
+  7  1           2        3         2.00000   0.00     0.80000 0.00                        6
+  7 11           2        3        19.00000   0.00     0.80000 0.00                        6
+  7 21           2        3        25.00000   0.00     0.80000 0.00                        6
+  8  1           2        3        11.00000   0.00     0.80000 0.00                        6
+  8 11           2        3        12.00000   0.00     0.80000 0.00                        6
+  8 21           2        3        15.00000   0.00     0.80000 0.00                        6
+  9  1           2        3         6.00000   0.00     0.80000 0.00                        6
+  9 11           2        3         6.00000   0.00     0.80000 0.00                        6
+  9 21           7        0         0.85000   0.00
+                17
