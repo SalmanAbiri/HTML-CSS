@@ -1,4 +1,4 @@
- .mgt file Watershed HRU:34 Subbasin:5 HRU:1 Luse:COFF Soil: Be69-3c-3021 Slope: 2-9999 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
+ .mgt file Watershed HRU:38 Subbasin:5 HRU:5 Luse:COFF Soil: Ge34-3a-3064 Slope: 0-2 6/26/2026 12:00:00 AM ArcSWAT 2012.10_3.19
                0    | NMGT:Management code
 Initial Plant Growth Parameters
                0    | IGRO: Land cover status: 0-none growing; 1-growing
