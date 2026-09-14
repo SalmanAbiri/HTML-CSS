@@ -26,10 +26,10 @@ import pandas as pd
 # HARDCODED DEFAULTS — change these to match your usual workflow
 # =================================================================
 DEFAULT_CROP = "coffee"  # must be a key in CROPS
-DEFAULT_SOIL = "Be69-3c-3021"  # must be a key in CN2_LOOKUP
+DEFAULT_SOIL = "Ge34-3a-3064"  # must be a key in CN2_LOOKUP
 DEFAULT_SUBBASIN = 5
-DEFAULT_HRU_GLOBAL = 36  # watershed-wide HRU ID (first "HRU:XX")
-DEFAULT_HRU_IN_SUB = 3  # HRU number inside the subbasin (second "HRU:XX")
+DEFAULT_HRU_GLOBAL = 38  # watershed-wide HRU ID (first "HRU:XX")
+DEFAULT_HRU_IN_SUB = 5  # HRU number inside the subbasin (second "HRU:XX")
 DEFAULT_SLOPE = "0-2"
 
 
