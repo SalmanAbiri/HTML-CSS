@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mgt-toolkit"
+version = "1.0.0"
+description = "ArcSWAT 2012 .mgt file generator and updater"
+requires-python = ">=3.9"
+dependencies = [
+    "pandas>=2.0",
+    "openpyxl>=3.1",
+]
+
+[project.scripts]
+mgt-update   = "mgt_toolkit.update_cli:main"
+mgt-generate = "mgt_toolkit.cli:main"
+mgt-make     = "mgt_toolkit.make_orders_cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mgt_toolkit*"]

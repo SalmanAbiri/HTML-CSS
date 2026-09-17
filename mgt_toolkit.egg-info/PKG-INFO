@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: mgt-toolkit
+Version: 1.0.0
+Summary: ArcSWAT 2012 .mgt file generator and updater
+Requires-Python: >=3.9
+Requires-Dist: pandas>=2.0
+Requires-Dist: openpyxl>=3.1

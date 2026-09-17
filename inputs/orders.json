@@ -1,0 +1,25 @@
+{
+  "mgt_folder": "inputs/mgt",
+  "excel_path": "inputs/data.xlsx",
+  "excel_sheet": "inoA",
+  "orders": [
+    {
+      "global_hru": 34,
+      "subbasin": 5,
+      "hru_in_sub": 1,
+      "new_crop": "rice"
+    },
+    {
+      "global_hru": 36,
+      "subbasin": 5,
+      "hru_in_sub": 3,
+      "new_crop": "soybean"
+    },
+    {
+      "global_hru": 15,
+      "subbasin": 2,
+      "hru_in_sub": 6,
+      "new_crop": "orange"
+    }
+  ]
+}

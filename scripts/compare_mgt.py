@@ -3,7 +3,7 @@ compare_mgt.py — Compare original .mgt files against generated ones.
 
 Usage:
     python compare_mgt.py
-    python compare_mgt.py --input test_input_files --output test_output_files
+    python compare_mgt.py --input inputs/mgt --output test_output_files
     python compare_mgt.py --quiet            # only show files with differences
     python compare_mgt.py --verbose          # show full line-by-line diff
     python compare_mgt.py --summary          # only counts, no details
