@@ -72,7 +72,12 @@ def build_op_line(op_code, month, day, amount, cfg):
 
     if op_code == 3:
         fert_id = cfg.get("fert_id", 4)
-        fert_rate = cfg.get("fert_rate", 300.0)
+        if cfg.get("fert_rate") is not None:
+            fert_rate = cfg["fert_rate"]
+        elif amount is not None:
+            fert_rate = amount
+        else:
+            fert_rate = 300.0
         fert_frac = cfg.get("fert_surface_frac", 0.80)
         return fmt_fert(month, day, fert_id, fert_rate, fert_frac)
 

@@ -1,19 +1,25 @@
 {
-  "mgt_folder": "inputs/mgt",
-  "excel_path": "inputs/data.xlsx",
+  "mgt_folder": "TxtInOut",
+  "excel_path": "data.xlsx",
   "excel_sheet": "inoA",
   "orders": [
     {
       "global_hru": 34,
       "subbasin": 5,
       "hru_in_sub": 1,
-      "new_crop": "rice"
+      "new_crop": "rice",
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_fr": 0.15
     },
     {
       "global_hru": 36,
       "subbasin": 5,
       "hru_in_sub": 3,
-      "new_crop": "soybean"
+      "new_crop": "soybean",
+      "new_fert": "18-46-0",
+      "new_fert_rate": 200.0
     },
     {
       "global_hru": 15,

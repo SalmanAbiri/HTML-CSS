@@ -93,6 +93,7 @@ def update_mgt_files(
     backup=False,
     excel_path="data.xlsx",
     excel_sheet="inoA",
+    fert_dat_path=None,  # ← ADD
     verbose=True,
 ):
     """
@@ -205,7 +206,26 @@ def update_mgt_files(
                     f"keeping template CN2"
                 )
 
-        fert_id = o.get("new_fert_id", 4)
+        # ---- resolve fertilizer ----
+        # Determine where fert.dat lives, if not given explicitly
+        if fert_dat_path is None:
+            # Look for fert.dat alongside the .mgt files
+            candidate = Path(mgt_folder) / "fert.dat"
+            if candidate.exists():
+                fert_dat_path = candidate
+
+        # ---- fertilizer resolution ----
+        if "new_fert" in o:
+            from .fert_db import resolve_fert
+
+            fert_id = resolve_fert(o["new_fert"], fert_dat_path=fert_dat_path)
+        elif "new_fert_id" in o:
+            fert_id = int(o["new_fert_id"])
+        else:
+            fert_id = 4  # default UREA
+
+        fert_rate = o.get("new_fert_rate")  # may be None
+        fert_surface_frac = o.get("new_fert_surface_frac", 0.80)
 
         # Subbasin lag
         lag = SUBBASIN_LAG.get(o["subbasin"], 0)
@@ -215,6 +235,8 @@ def update_mgt_files(
             "phu": crop_info["phu"],
             "cn2": cn2,
             "fert_id": fert_id,
+            "fert_rate": fert_rate,
+            "fert_surface_frac": fert_surface_frac,
             "irr_no": 3,
             "luse_name": luse_code,
             "subbasin": o["subbasin"],
@@ -286,19 +308,58 @@ def update_mgt_files(
 # JSON convenience
 # -----------------------------------------------------------------
 def update_from_json(json_path, dry_run=False, backup=False, verbose=True):
-    """Read a JSON order file and run update_mgt_files()."""
-    with open(json_path) as f:
+    """
+    Read a JSON order file and run update_mgt_files().
+
+    All relative paths inside the JSON are resolved relative to the
+    JSON file's own directory, NOT the current working directory.
+    """
+    import json
+    from pathlib import Path
+
+    json_path = Path(json_path).resolve()
+    json_dir = json_path.parent
+
+    with open(json_path, encoding="utf-8") as f:
         data = json.load(f)
 
-    mgt_folder = data["mgt_folder"]
-    orders = data["orders"]
+    # ---- resolve mgt_folder relative to the JSON ----
+    mgt_folder = Path(data["mgt_folder"])
+    if not mgt_folder.is_absolute():
+        mgt_folder = (json_dir / mgt_folder).resolve()
+
+    # ---- resolve excel_path ----
+    excel_path = Path(data.get("excel_path", "data.xlsx"))
+    if not excel_path.is_absolute():
+        excel_path = (json_dir / excel_path).resolve()
+
+    # ---- resolve fert.dat path (optional) ----
+    fert_dat_path = data.get("fert_dat_path")
+    if fert_dat_path:
+        p = Path(fert_dat_path)
+        if not p.is_absolute():
+            p = (json_dir / p).resolve()
+        fert_dat_path = p
+    else:
+        # default: look for fert.dat next to the .mgt files
+        candidate = mgt_folder / "fert.dat"
+        fert_dat_path = candidate if candidate.exists() else None
+
+    if verbose:
+        print(f"  orders.json : {json_path}")
+        print(f"  mgt_folder  : {mgt_folder}")
+        print(f"  excel       : {excel_path}")
+        if fert_dat_path:
+            print(f"  fert.dat    : {fert_dat_path}")
+        print()
 
     return update_mgt_files(
-        mgt_folder=mgt_folder,
-        orders=orders,
+        mgt_folder=str(mgt_folder),
+        orders=data["orders"],
         dry_run=dry_run,
         backup=backup,
-        excel_path=data.get("excel_path", "data.xlsx"),
+        excel_path=str(excel_path),
         excel_sheet=data.get("excel_sheet", "inoA"),
+        fert_dat_path=fert_dat_path,
         verbose=verbose,
     )
