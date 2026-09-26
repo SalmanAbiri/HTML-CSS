@@ -71,6 +71,10 @@ def build_op_line(op_code, month, day, amount, cfg):
         return fmt_irrig(month, day, cfg["irr_no"], amt)
 
     if op_code == 3:
+        # Skip fertilizer for crops that don't receive it
+        if not cfg.get("crop_gets_fert", True):
+            return None
+
         fert_id = cfg.get("fert_id", 4)
         if cfg.get("fert_rate") is not None:
             fert_rate = cfg["fert_rate"]
@@ -99,6 +103,12 @@ def build_op_line_heat(op_code, heat_units, cfg):
     """Dispatch one calendar row → one .mgt operation line (heat-unit form)."""
     if op_code == 1:  # plant
         return fmt_plant_heat(heat_units, cfg["crop_id"], cfg["phu"])
+
+    if op_code == 3:  # fertilizer via heat units (rare)
+        if not cfg.get("crop_gets_fert", True):
+            return None
+        # existing logic... or fall through
+        raise ValueError("Fertilizer by heat-units not implemented")
 
     if op_code == 11:  # auto fertilizing initialize
         return fmt_auto_fert_init_heat(heat_units, field_0=1, field_1=0.75)

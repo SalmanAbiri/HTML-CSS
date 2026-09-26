@@ -1,4 +1,0 @@
-[console_scripts]
-mgt-generate = mgt_toolkit.cli:main
-mgt-make = mgt_toolkit.make_orders_cli:main
-mgt-update = mgt_toolkit.update_cli:main

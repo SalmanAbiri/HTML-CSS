@@ -107,6 +107,12 @@ CROPS = {
     "cropland woody": {"luse": "CRWO", "crop_id": 126, "phu": 1800.00000},
     "urban medium": {"luse": "URMD", "crop_id": 40, "phu": 1268.00000},  # NEW
 }
+CROPS_WITHOUT_FERT = {
+    "fodder",
+    "cropland dry",
+    "cropland woody",
+    "urban medium",
+}
 
 # Reverse lookup:  Luse code → crop name
 LUSE_TO_CROP = {v["luse"]: k for k, v in CROPS.items()}

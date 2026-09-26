@@ -84,7 +84,9 @@ def build_mgt(template_path, calendar_rows, cfg, out_path, verbose=True):
         code = parse_op(r["operation"])
 
         if "heat_units" in r:
-            op_lines.append(build_op_line_heat(code, r["heat_units"], cfg))
+            line = build_op_line_heat(code, r["heat_units"], cfg)
+            if line is not None:
+                op_lines.append(line)
             continue
 
         # month/day op — apply lag to plant only
@@ -93,7 +95,9 @@ def build_mgt(template_path, calendar_rows, cfg, out_path, verbose=True):
         if lag:
             month, day = shift_date(month, day, lag)
 
-        op_lines.append(build_op_line(code, month, day, r["amount"], cfg))
+        line = build_op_line(code, month, day, r["amount"], cfg)
+        if line is not None:
+            op_lines.append(line)
 
     counter = get_template_counter(template)
     header = patch_header(header, cfg, nrot=1)

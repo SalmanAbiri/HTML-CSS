@@ -4,28 +4,85 @@
   "excel_sheet": "inoA",
   "orders": [
     {
-      "global_hru": 34,
-      "subbasin": 5,
+      "global_hru": 1,
+      "subbasin": 1,
       "hru_in_sub": 1,
+      "new_crop": "barley",
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_area": 1.65
+    },
+    {
+      "global_hru": 2,
+      "subbasin": 1,
+      "hru_in_sub": 2,
+      "new_crop": "coffee",
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_area": 12.12
+    },
+    {
+      "global_hru": 3,
+      "subbasin": 1,
+      "hru_in_sub": 3,
+      "new_crop": "cropland dry",
+      "new_hru_area": 0.85
+    },
+    {
+      "global_hru": 4,
+      "subbasin": 1,
+      "hru_in_sub": 4,
+      "new_crop": "cropland woody",
+      "new_hru_area": 30.36
+    },
+    {
+      "global_hru": 5,
+      "subbasin": 1,
+      "hru_in_sub": 5,
+      "new_crop": "fodder",
+      "new_hru_area": 103
+    },
+    {
+      "global_hru": 6,
+      "subbasin": 1,
+      "hru_in_sub": 6,
+      "new_crop": "orange",
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_area": 5.52
+    },
+    {
+      "global_hru": 7,
+      "subbasin": 1,
+      "hru_in_sub": 7,
       "new_crop": "rice",
       "new_fert": "urea",
       "new_fert_rate": 180.0,
       "new_fert_surface_frac": 0.8,
-      "new_hru_fr": 0.15
+      "new_hru_area": 23
     },
     {
-      "global_hru": 36,
-      "subbasin": 5,
-      "hru_in_sub": 3,
+      "global_hru": 8,
+      "subbasin": 1,
+      "hru_in_sub": 8,
       "new_crop": "soybean",
-      "new_fert": "18-46-0",
-      "new_fert_rate": 200.0
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_area": 17
     },
     {
-      "global_hru": 15,
-      "subbasin": 2,
-      "hru_in_sub": 6,
-      "new_crop": "orange"
+      "global_hru": 9,
+      "subbasin": 1,
+      "hru_in_sub": 9,
+      "new_crop": "spring wheat",
+      "new_fert": "urea",
+      "new_fert_rate": 180.0,
+      "new_fert_surface_frac": 0.8,
+      "new_hru_area": 2.5
     }
   ]
 }
